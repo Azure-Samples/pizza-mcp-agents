@@ -287,11 +287,13 @@ module registrationApiFunctionSettings './core/site-app-settings.bicep' = {
     kind: 'functionapp,linux'
     appSettingsKeyValuePairs: {
       AZURE_COSMOSDB_NOSQL_ENDPOINT: cosmosDb.outputs.endpoint
+      REGISTRATION_API_TRUST_SWA: 'true'
     }
     storageAccountResourceId: storage.outputs.resourceId
     storageAccountUseIdentityAuthentication: true
     appInsightResourceId: monitoring.outputs.applicationInsightsResourceId
   }
+  dependsOn: [registrationApiAuth]
 }
 
 module registrationWebapp 'br/public:avm/res/web/static-site:0.9.0' = {
@@ -307,6 +309,44 @@ module registrationWebapp 'br/public:avm/res/web/static-site:0.9.0' = {
       location: location
     }
   }
+}
+
+resource registrationApiSite 'Microsoft.Web/sites@2025-03-01' existing = {
+  name: registrationApiResourceName
+  scope: resourceGroup
+}
+
+resource registrationApiLinkedAuth 'Microsoft.Web/sites/config@2025-03-01' existing = {
+  parent: registrationApiSite
+  name: 'authsettingsV2'
+}
+
+module registrationApiAuth 'br/public:avm/res/web/site/config:0.1.0' = {
+  name: 'registration-api-auth'
+  scope: resourceGroup
+  params: {
+    name: 'authsettingsV2'
+    appName: registrationApiResourceName
+    properties: {
+      platform: { enabled: true }
+      globalValidation: {
+        requireAuthentication: true
+        unauthenticatedClientAction: 'Return401'
+        excludedPaths: []
+      }
+      httpSettings: { requireHttps: true }
+      identityProviders: {
+        azureStaticWebApps: {
+          enabled: true
+          // Azure registers this provider when it links the backend.
+          registration: {
+            clientId: registrationApiLinkedAuth.properties.identityProviders.azureStaticWebApps.registration.clientId
+          }
+        }
+      }
+    }
+  }
+  dependsOn: [registrationWebapp]
 }
 
 module storage 'br/public:avm/res/storage/storage-account:0.19.0' = {

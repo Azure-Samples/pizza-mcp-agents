@@ -77,10 +77,4 @@ The application provides reusable Lit components for authentication:
 
 ### Configuration
 
-The application uses environment variables for configuration:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `REGISTRATION_API_URL` | Registration API base URL | `""` (auto-detected) |
-
-For local development, this doesn't need to be set thanks to Azure Static Web Apps CLI server proxying.
+The website requests access tokens through its own `/api/me/access-token` route so Static Web Apps can authenticate the request. In Azure, that route uses the linked Registration API; locally, the Static Web Apps CLI proxies it to the Functions emulator.

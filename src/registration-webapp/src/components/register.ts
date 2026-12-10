@@ -5,8 +5,6 @@ import { getUserInfo } from '../auth.service';
 import copySvg from '../../assets/icons/copy.svg?raw';
 import sliceSvg from '../../assets/icons/slice.svg?raw';
 
-export const apiBaseUrl: string = import.meta.env.VITE_REGISTRATION_API_URL || '';
-
 @customElement('register-user')
 export class RegisterUser extends LitElement {
   @state() protected accessToken: string = '';
@@ -82,7 +80,7 @@ export class RegisterUser extends LitElement {
       if (!authDetails) return;
       this.username = authDetails.userDetails;
 
-      const response = await fetch(`${apiBaseUrl}/api/me/access-token`);
+      const response = await fetch('/api/me/access-token');
       if (!response.ok) {
         throw new Error('An error occurred while fetching the access token');
       }
