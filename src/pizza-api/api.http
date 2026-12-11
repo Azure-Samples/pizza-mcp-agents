@@ -109,6 +109,9 @@ GET {{api_host}}/api/images/pizza-pic-1.jpg
 ### Get a topping image
 GET {{api_host}}/api/images/topping-pic-1.jpg
 
+### Request a missing image (404)
+GET {{api_host}}/api/images/not-on-the-menu.jpg
+
 ####################################################################
 # Utility endpoints 
 ####################################################################

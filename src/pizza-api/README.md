@@ -44,7 +44,7 @@ The Pizza API provides the following endpoints:
 | POST | /api/orders | Places a new order with pizzas (requires `userId`) |
 | GET | /api/orders/{orderId} | Retrieves an order by its ID |
 | DELETE | /api/orders/{orderId} | Cancels an order if it has not yet been started (status must be 'pending', requires `userId` as a query parameter (e.g., `?userId={userId}`) |
-| GET | /api/images/{filepath} | Retrieves image files (e.g., /api/images/pizzas/pizza-1.jpg) |
+| GET | /api/images/{filepath} | Retrieves an image, e.g. `/api/images/pizza-pic-1.jpg`. When Azure Blob Storage is not configured, only files inside `data/images` are served. |
 
 ### Filtering orders
 
@@ -135,6 +135,7 @@ This command will start the Azure Functions application locally. You can test th
 |--------|-------------|
 | `npm start` | Start the development server with hot reload and Azurite storage emulator |
 | `npm run build` | Build the TypeScript source |
+| `npm test` | Build and run the Pizza API tests |
 | `npm run clean` | Clean build artifacts |
 | `npm run start:storage` | Start local Azurite storage emulator |
 | `update:local-settings` | Create or update `local.settings.json` with environment variables from Azure |

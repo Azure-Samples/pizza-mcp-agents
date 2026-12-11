@@ -43,8 +43,7 @@ Start the development environment:
 npm start
 ```
 
-This command will start the Azure Functions emulator with the Registration API at `http://localhost:7072`.
-You can then use the `api.http` file to test the API endpoints using the [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) VS Code extension, or any HTTP client like `curl`.
+This starts the Azure Functions emulator at `http://localhost:7072`. The request in `api.http` checks that unauthenticated callers are rejected. To exercise the authenticated flow, run `npm start` from `src/registration-webapp` instead and sign in through the local Static Web Apps emulator at `http://localhost:4280`. The emulator is for local development only.
 
 ### Available Scripts
 
@@ -52,6 +51,7 @@ You can then use the `api.http` file to test the API endpoints using the [REST C
 |--------|-------------|
 | `npm start` | Start the development server with hot reload |
 | `npm run build` | Build the TypeScript source |
+| `npm test` | Build and run the authentication tests |
 | `npm run clean` | Clean build artifacts |
 | `npm run dev:storage` | Start local Azurite storage emulator |
 | `update:local-settings` | Create or update `local.settings.json` with environment variables from Azure |
@@ -67,6 +67,10 @@ The application uses environment variables for configuration:
 > [!NOTE]
 > When running locally without any Cosmos DB configuration set, the API will automatically use in-memory storage and log this behavior.
 
+### Azure deployment
+
+Provision with `azd up` so the registration Static Web App links the Function App and configures [App Service authentication](https://learn.microsoft.com/azure/static-web-apps/functions-bring-your-own#security-constraints) to require the linked provider. Provisioning enables trust in the Static Web Apps principal only after this policy is applied. Do not set `REGISTRATION_API_TRUST_SWA` on a standalone deployment or disable authentication on a linked Function App. Use the Static Web App URL for registration, not the Function App hostname.
+
 ## API Reference
 
 This API provides a single endpoint for user registration and token management. On the first request, a new user is created with a unique access token if it doesn't exist. Subsequent requests return the existing token for the user.
@@ -75,11 +79,7 @@ This API provides a single endpoint for user registration and token management. 
 
 Returns a unique access token for the authenticated user. If the user doesn't exist, creates a new user record with a fresh token.
 
-#### Headers
-
-| Header | Type | Required | Description |
-|--------|------|----------|-------------|
-| `x-ms-client-principal` | string | Yes | Base64-encoded JSON containing user info from Azure Static Web Apps |
+Authenticate with the registration Static Web App before calling this same-origin endpoint. The gateway supplies the authenticated user identity; clients must not send their own principal header.
 
 #### Response
 
@@ -92,5 +92,5 @@ Returns a unique access token for the authenticated user. If the user doesn't ex
 #### Status Codes
 
 - `200` - Success
-- `401` - Unauthorized (missing or invalid auth header)
+- `401` - Unauthorized (missing or invalid authenticated identity)
 - `500` - Internal server error

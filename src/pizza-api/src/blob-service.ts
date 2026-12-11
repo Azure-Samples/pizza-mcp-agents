@@ -7,6 +7,16 @@ import dotenv from 'dotenv';
 // Env file is located in the root of the repository
 dotenv.config({ path: path.join(__dirname, '../../../.env') });
 
+function isWithinDirectory(directory: string, filePath: string): boolean {
+  const relativePath = path.relative(directory, filePath);
+  return (
+    relativePath !== '' &&
+    relativePath !== '..' &&
+    !relativePath.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relativePath)
+  );
+}
+
 export class BlobService {
   private static instance: BlobService;
   private blobServiceClient: BlobServiceClient | undefined;
@@ -175,40 +185,33 @@ export class BlobService {
   }
 
   /**
-   * Check if a path exists in the local filesystem
-   * @param path The path to check
-   * @returns True if the path exists, false otherwise
-   */
-  private async pathExists(path: string) {
-    try {
-      await fs.access(path);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
    * Get a file from the local filesystem
-   * @param fileName The name of the file to retrieve
+   * @param fileName The path relative to the images directory
    * @returns The file data as a Buffer or undefined if not found
    */
   private async getLocalFile(fileName: string): Promise<Buffer | undefined> {
-    try {
-      const filePath = path.join(process.cwd(), 'data', 'images', fileName);
+    const imagesDir = path.resolve('data', 'images');
+    const filePath = path.resolve(imagesDir, fileName);
+    if (fileName.includes('\\') || path.win32.parse(fileName).root || !isWithinDirectory(imagesDir, filePath)) {
+      console.warn('Rejected invalid local image path.');
+      return undefined;
+    }
 
-      // Check if file exists
-      if (!(await this.pathExists(filePath))) {
-        console.warn(`Local file '${fileName}' not found at path: ${filePath}`);
+    try {
+      const realImagesDir = await fs.realpath(imagesDir);
+      const realFilePath = await fs.realpath(filePath);
+      if (!isWithinDirectory(realImagesDir, realFilePath) || !(await fs.stat(realFilePath)).isFile()) {
+        console.warn('Rejected local image path outside the images directory or not a regular file.');
         return undefined;
       }
 
-      // Read file
-      const fileContent = await fs.readFile(filePath);
-      console.log(`Loaded local file: ${fileName}`);
-      return fileContent;
+      return await fs.readFile(realFilePath);
     } catch (error) {
-      console.error(`Error reading local file '${fileName}':`, error);
+      if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
+        console.warn('Local image not found.');
+      } else {
+        console.error('Error reading local image:', error);
+      }
       return undefined;
     }
   }

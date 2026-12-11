@@ -10,7 +10,7 @@ app.http('access-token', {
   async handler(request: HttpRequest, context: InvocationContext) {
     try {
       const userInfo = getUserInfo(request);
-      if (!userInfo || !userInfo.userId) {
+      if (!userInfo) {
         return {
           status: 401,
           jsonBody: { error: 'Unauthorized' },
@@ -19,7 +19,6 @@ app.http('access-token', {
 
       const { userId } = userInfo;
       const hash = createHash('sha256').update(userId).digest('base64');
-      context.log(`User hash ${hash}`);
 
       const db = await UserDbService.getInstance();
       let user = await db.getUserByHash(hash);
@@ -27,12 +26,10 @@ app.http('access-token', {
         // Create new user with unique accessToken
         const accessToken = randomUUID();
         user = await db.createUser(hash, accessToken);
-        context.log(`Created new user with accessToken: ${accessToken}`);
-      } else {
-        context.log(`User exists, returning accessToken: ${user.accessToken}`);
       }
 
       return {
+        headers: { 'Cache-Control': 'no-store' },
         jsonBody: { accessToken: user.accessToken },
       };
     } catch (error) {
